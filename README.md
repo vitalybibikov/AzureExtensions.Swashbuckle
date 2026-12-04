@@ -16,6 +16,7 @@ Swagger and Swagger UI for **Azure Functions** (isolated worker model) powered b
 
 ![.NET 8](https://img.shields.io/badge/.NET-8.0_LTS-512BD4?logo=dotnet&logoColor=white)
 ![.NET 9](https://img.shields.io/badge/.NET-9.0_STS-512BD4?logo=dotnet&logoColor=white)
+![.NET 10](https://img.shields.io/badge/.NET-10.0_LTS-512BD4?logo=dotnet&logoColor=white)
 ![Swashbuckle 10](https://img.shields.io/badge/Swashbuckle-10.x-85EA2D?logo=swagger&logoColor=white)
 ![Swagger UI](https://img.shields.io/badge/Swagger_UI-5.32.0-85EA2D?logo=swagger&logoColor=white)
 ![OpenAPI](https://img.shields.io/badge/OpenAPI-2.0_|_3.0_|_3.1-6BA539?logo=openapiinitiative&logoColor=white)
@@ -25,6 +26,13 @@ Swagger and Swagger UI for **Azure Functions** (isolated worker model) powered b
 </p>
 
 ---
+
+## What's New in v5.1.0
+
+- **New** .NET 10.0 target — the package now ships `net8.0`, `net9.0` and `net10.0` builds
+- **Fixed** `net8.0` build compiled against `System.Text.Json` 9 while consumers only received v8 (`CS1705` / load failures); the library now uses the framework's own `System.Text.Json`
+- **Security** `Microsoft.OpenApi` pinned to 2.7.6 (fixes [GHSA-v5pm-xwqc-g5wc](https://github.com/advisories/GHSA-v5pm-xwqc-g5wc), pulled in transitively at 2.4.1); SourceLink updated to 10.0.404 ([GHSA-23fw-v26w-5fgq](https://github.com/advisories/GHSA-23fw-v26w-5fgq))
+- Unit tests now run on .NET 8, 9 and 10; TestFunction and the integration test workflow moved to .NET 10
 
 ## What's New in v5.0.5
 
@@ -64,7 +72,7 @@ Swagger and Swagger UI for **Azure Functions** (isolated worker model) powered b
 - **Custom Attributes** — `[QueryStringParameter]`, `[RequestHttpHeader]`, `[SwaggerUploadFile]`, `[RequestBodyType]`
 - **OAuth2 Support** — Built-in OAuth2 redirect endpoint and client configuration
 - **Newtonsoft.Json** — Optional Newtonsoft serialization support
-- **Multi-targeting** — .NET 8.0 (LTS) and .NET 9.0 (STS)
+- **Multi-targeting** — .NET 8.0 (LTS), .NET 9.0 (STS) and .NET 10.0 (LTS)
 
 ---
 
