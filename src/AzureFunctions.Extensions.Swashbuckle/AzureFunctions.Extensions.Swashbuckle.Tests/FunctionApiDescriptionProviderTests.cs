@@ -58,6 +58,13 @@ public class TestFunctionEndpoints
         FunctionContext context)
         => Task.FromResult<IActionResult>(null!);
 
+    [Function("WithCancellationToken")]
+    public Task<IActionResult> WithCancellationToken(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "cancellable/{id}")] HttpRequestData req,
+        string id,
+        CancellationToken cancellationToken)
+        => Task.FromResult<IActionResult>(null!);
+
     [SwaggerIgnore]
     [Function("HiddenEndpoint")]
     public Task<IActionResult> HiddenEndpoint(
@@ -214,6 +221,24 @@ public class FunctionApiDescriptionProviderTests
         var contextParam = withContext!.ParameterDescriptions
             .FirstOrDefault(p => p.Name == "context");
         contextParam.Should().BeNull("FunctionContext parameter should be excluded from API description");
+    }
+
+    [Fact]
+    public void CancellationTokenParameter_IsExcluded()
+    {
+        var provider = CreateProvider();
+
+        var description = FindDescription(provider, "cancellable/{id}", "GET");
+        description.Should().NotBeNull();
+
+        description!.ParameterDescriptions.Should().NotContain(
+            p => p.Type == typeof(CancellationToken),
+            "CancellationToken is supplied by the host, not the caller");
+        description.ParameterDescriptions.Should().NotContain(
+            p => p.Source == BindingSource.Body,
+            "CancellationToken must not be documented as a request body");
+        description.ParameterDescriptions.Should().ContainSingle(p => p.Name == "id")
+            .Which.Source.Should().Be(BindingSource.Path);
     }
 
     [Fact]
