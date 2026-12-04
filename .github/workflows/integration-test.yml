@@ -147,7 +147,9 @@ jobs:
           Write-Host "`n=== Test: GET /api/Swagger/yaml ==="
           $r = Invoke-WebRequest -Uri "http://127.0.0.1:7071/api/Swagger/yaml" -TimeoutSec 15
           Write-Host "Status: $($r.StatusCode)"
-          Write-Host ($r.Content.Substring(0, [Math]::Min(200, $r.Content.Length)))
+          # PowerShell does not treat application/x-yaml as text, so .Content is a byte[] here.
+          $yaml = if ($r.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($r.Content) } else { $r.Content }
+          Write-Host ($yaml.Substring(0, [Math]::Min(200, $yaml.Length)))
           if ($r.StatusCode -ne 200) { throw "FAIL: /api/Swagger/yaml returned $($r.StatusCode)" }
 
           Write-Host "`n=== ALL INTEGRATION TESTS PASSED ==="
