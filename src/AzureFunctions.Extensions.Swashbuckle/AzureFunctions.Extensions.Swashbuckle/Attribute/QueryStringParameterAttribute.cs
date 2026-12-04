@@ -36,6 +36,7 @@ namespace AzureFunctions.Extensions.Swashbuckle.Attribute
         public QueryStringParameterAttribute(string name, string description, double example)
         {
             this.Initialize(name, description);
+            this.DataType = typeof(double);
             this.Example = JsonValue.Create(example);
         }
 
@@ -67,7 +68,7 @@ namespace AzureFunctions.Extensions.Swashbuckle.Attribute
         }
 
         public string Name { get; set; }
-        public Type DataType { get; set; }
+        public Type DataType { get; set; } = typeof(string);
         public string Description { get; set; }
         public bool Required { get; set; } = false;
         public JsonNode? Example { get; }
