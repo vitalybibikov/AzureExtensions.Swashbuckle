@@ -389,6 +389,12 @@ namespace AzureFunctions.Extensions.Swashbuckle.SwashBuckle.Providers
                 return true;
             }
 
+            // Supplied by the Functions host on invocation; never part of the HTTP request.
+            if (parameter.ParameterType == typeof(CancellationToken))
+            {
+                return true;
+            }
+
             if (parameter.ParameterType == typeof(ILogger))
             {
                 return true;
