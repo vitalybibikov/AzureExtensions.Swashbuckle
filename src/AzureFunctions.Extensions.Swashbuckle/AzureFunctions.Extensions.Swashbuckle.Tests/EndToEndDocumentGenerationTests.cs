@@ -253,6 +253,38 @@ public class EndToEndDocumentGenerationTests
         json.Should().Contain("openapi", "OpenAPI 3.0 should contain 'openapi' key");
     }
 
+    [Theory]
+    [InlineData(OpenApiSpecVersion.OpenApi2_0, "swagger", "2.0")]
+    [InlineData(OpenApiSpecVersion.OpenApi3_0, "openapi", "3.0.")]
+    [InlineData(OpenApiSpecVersion.OpenApi3_1, "openapi", "3.1.")]
+    public async Task GeneratedJsonDocument_UsesConfiguredSpecVersion(
+        OpenApiSpecVersion specVersion, string versionKey, string expectedVersionPrefix)
+    {
+        var client = CreateClient(options => options.SpecVersion = specVersion);
+
+        using var doc = await GetJsonDocument(client);
+
+        doc.RootElement.GetProperty(versionKey).GetString()
+            .Should().StartWith(expectedVersionPrefix);
+    }
+
+    [Theory]
+    [InlineData(OpenApiSpecVersion.OpenApi2_0, "swagger: 2.0")]
+    [InlineData(OpenApiSpecVersion.OpenApi3_0, "openapi: 3.0.")]
+    [InlineData(OpenApiSpecVersion.OpenApi3_1, "openapi: 3.1.")]
+    public async Task GeneratedYamlDocument_UsesConfiguredSpecVersion(
+        OpenApiSpecVersion specVersion, string expectedFirstLinePrefix)
+    {
+        var client = CreateClient(options => options.SpecVersion = specVersion);
+
+        using var stream = await client.GetSwaggerYamlDocumentAsync("https://localhost");
+        using var reader = new StreamReader(stream);
+        var firstLine = await reader.ReadLineAsync();
+
+        // The YAML writer quotes some version strings ('2.0', '3.1.1'), so compare without quotes.
+        firstLine!.Replace("'", string.Empty).Should().StartWith(expectedFirstLinePrefix);
+    }
+
     [Fact]
     public async Task GeneratedDocument_HasInfoSection()
     {

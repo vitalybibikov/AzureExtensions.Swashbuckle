@@ -241,9 +241,7 @@ namespace AzureFunctions.Extensions.Swashbuckle.SwashBuckle
         private async Task<MemoryStream> SerializeJsonDocumentAsync(OpenApiDocument document)
         {
             var memoryStream = new MemoryStream();
-            var specVersion = this.swaggerOptions.SpecVersion == OpenApiSpecVersion.OpenApi2_0
-                ? OpenApiSpecVersion.OpenApi2_0
-                : OpenApiSpecVersion.OpenApi3_0;
+            var specVersion = this.swaggerOptions.SpecVersion;
 
             var writer = new OpenApiJsonWriter(new StreamWriter(memoryStream));
             await document.SerializeAsync(writer, specVersion);
@@ -256,9 +254,7 @@ namespace AzureFunctions.Extensions.Swashbuckle.SwashBuckle
         private async Task<MemoryStream> SerializeYamlDocumentAsync(OpenApiDocument document)
         {
             var memoryStream = new MemoryStream();
-            var specVersion = this.swaggerOptions.SpecVersion == OpenApiSpecVersion.OpenApi2_0
-                ? OpenApiSpecVersion.OpenApi2_0
-                : OpenApiSpecVersion.OpenApi3_0;
+            var specVersion = this.swaggerOptions.SpecVersion;
 
             var writer = new OpenApiYamlWriter(new StreamWriter(memoryStream));
             await document.SerializeAsync(writer, specVersion);
