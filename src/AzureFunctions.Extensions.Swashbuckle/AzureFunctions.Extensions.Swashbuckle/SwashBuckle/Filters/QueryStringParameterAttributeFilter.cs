@@ -30,7 +30,8 @@ namespace AzureFunctions.Extensions.Swashbuckle.SwashBuckle.Filters
                         Description = attribute.Description,
                         In = ParameterLocation.Query,
                         Required = attribute.Required,
-                        Schema = this.schemaGenerator.GenerateSchema(attribute?.DataType, new SchemaRepository())
+                        // Use the document's repository so a $ref to a complex type resolves to an included schema.
+                        Schema = this.schemaGenerator.GenerateSchema(attribute.DataType ?? typeof(string), context.SchemaRepository)
                     };
 
                     if (attribute != null && attribute.Example != null)
