@@ -333,23 +333,37 @@ namespace AzureFunctions.Extensions.Swashbuckle.SwashBuckle.Providers
                 var hasHttpTriggerAttribute = parameter.GetCustomAttributes()
                     .Any(attr => attr is HttpTriggerAttribute);
 
-                var hasFromUriAttribute = false;
+                // ASP.NET Core binding attributes ([FromQuery], [FromRoute], [FromHeader], [FromBody], [FromForm], [FromServices]).
+                var bindingSourceAttribute = parameter.GetCustomAttributes()
+                    .OfType<IBindingSourceMetadata>()
+                    .FirstOrDefault(attr => attr.BindingSource != null);
+                var explicitBindingSource = bindingSourceAttribute?.BindingSource;
+
+                // Values resolved from DI or by the framework are not part of the HTTP request.
+                if (explicitBindingSource == BindingSource.Services || explicitBindingSource == BindingSource.Special)
+                {
+                    continue;
+                }
+
+                var boundName = (bindingSourceAttribute as IModelNameProvider)?.Name;
+                var name = string.IsNullOrEmpty(boundName) ? parameter.Name! : boundName;
 
                 var type = hasHttpTriggerAttribute && requestBodyTypeAttribute != null
                     ? requestBodyTypeAttribute.Type
                     : parameter.ParameterType;
 
-                var regex = GetRoutePathParamRegex(parameter.Name!);
+                var regex = GetRoutePathParamRegex(name);
                 var match = regex.Match(route);
-                var bindingSource = match.Success ? BindingSource.Path
-                    : hasFromUriAttribute ? BindingSource.Query
-                    : BindingSource.Body;
+                var bindingSource = explicitBindingSource
+                    ?? (match.Success ? BindingSource.Path : BindingSource.Body);
 
-                var optional = bindingSource == BindingSource.Query || match.Value.Contains("?");
+                var optional = bindingSource == BindingSource.Query
+                    || bindingSource == BindingSource.Header
+                    || match.Value.Contains("?");
 
                 yield return new ApiParameterDescription
                 {
-                    Name = parameter.Name!,
+                    Name = name,
                     Type = type,
                     Source = bindingSource,
                     RouteInfo = new ApiParameterRouteInfo
