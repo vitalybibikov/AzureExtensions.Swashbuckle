@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Reflection;
+using System.Text;
 using System.Text.RegularExpressions;
 using AzureFunctions.Extensions.Swashbuckle.Attribute;
 using AzureFunctions.Extensions.Swashbuckle.Settings;
@@ -86,11 +87,11 @@ namespace AzureFunctions.Extensions.Swashbuckle.SwashBuckle.Providers
 
                 var routes = new List<(string Route, string RemoveParamName)>();
 
-                var regex = new Regex("/\\{(?<paramName>\\w+)\\?\\}$");
-                var match = regex.Match(route!);
+                // Normalize first so an optional parameter with a constraint ({id:int?}) is recognised below.
+                route = NormalizeRouteTemplate(route!);
 
-                var routeParamRemoveRegex = new Regex(":[a-zA-Z]+(\\(.*\\))?");
-                route = routeParamRemoveRegex.Replace(route!, string.Empty);
+                var regex = new Regex("/\\{(?<paramName>\\w+)\\?\\}$");
+                var match = regex.Match(route);
 
                 if (match is { Success: true, Captures.Count: 1 })
                 {
@@ -140,6 +141,73 @@ namespace AzureFunctions.Extensions.Swashbuckle.SwashBuckle.Providers
         }
 
         public ApiDescriptionGroupCollection ApiDescriptionGroups { get; }
+
+        /// <summary>
+        /// Reduces each route parameter to its name, keeping a trailing <c>?</c> for optional parameters:
+        /// <c>{id:int}</c> → <c>{id}</c>, <c>{a:length(1,5)}</c> → <c>{a}</c>, <c>{id:int?}</c> → <c>{id?}</c>,
+        /// <c>{page=1}</c> → <c>{page}</c>, <c>{*path}</c> → <c>{path}</c>.
+        /// Text outside parameters, including literal colons such as <c>items:batch</c>, is left unchanged.
+        /// </summary>
+        /// <param name="template">The route template from the <c>HttpTrigger</c> attribute.</param>
+        /// <returns>The template with constraints, default values and catch-all markers removed.</returns>
+        internal static string NormalizeRouteTemplate(string template)
+        {
+            var result = new StringBuilder(template.Length);
+            var index = 0;
+
+            while (index < template.Length)
+            {
+                var current = template[index];
+
+                // "{{" is an escaped literal brace, not the start of a parameter.
+                if (current != '{' || (index + 1 < template.Length && template[index + 1] == '{'))
+                {
+                    var length = current == '{' ? 2 : 1;
+                    result.Append(template, index, length);
+                    index += length;
+                    continue;
+                }
+
+                // Find the closing brace, skipping "{{" and "}}" escapes inside constraint arguments.
+                var end = index + 1;
+                while (end < template.Length)
+                {
+                    var isEscapedBrace = (template[end] == '{' || template[end] == '}')
+                        && end + 1 < template.Length
+                        && template[end + 1] == template[end];
+
+                    if (isEscapedBrace)
+                    {
+                        end += 2;
+                    }
+                    else if (template[end] == '}')
+                    {
+                        break;
+                    }
+                    else
+                    {
+                        end++;
+                    }
+                }
+
+                if (end >= template.Length)
+                {
+                    // Unterminated parameter: leave the rest untouched.
+                    result.Append(template, index, template.Length - index);
+                    break;
+                }
+
+                var parameter = template.Substring(index + 1, end - index - 1);
+                var nameEnd = parameter.IndexOfAny(new[] { ':', '=', '?' });
+                var name = (nameEnd < 0 ? parameter : parameter.Substring(0, nameEnd)).TrimStart('*');
+                var isOptional = parameter.EndsWith("?", StringComparison.Ordinal);
+
+                result.Append('{').Append(name).Append(isOptional ? "?" : string.Empty).Append('}');
+                index = end + 1;
+            }
+
+            return result.ToString();
+        }
 
         private static void SetupDefaultJsonFormatterIfNone(IList<ApiRequestFormat> supportedMediaTypes)
         {

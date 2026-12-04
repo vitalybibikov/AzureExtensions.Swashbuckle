@@ -112,7 +112,7 @@ public class TestItemsController
 
 public class FunctionApiDescriptionProviderTests
 {
-    private static FunctionApiDescriptionProvider CreateProvider(
+    internal static FunctionApiDescriptionProvider CreateProvider(
         SwaggerDocOptions? options = null,
         Assembly? assembly = null)
     {
